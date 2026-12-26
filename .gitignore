@@ -210,3 +210,9 @@ __marimo__/
 *.jpg
 *.png
 Thumbs.db
+
+# Physical Ball Race
+web/levels/.trash/
+*.tmp
+!legacy/*.png
+!docs/*.jpg
