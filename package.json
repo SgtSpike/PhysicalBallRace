@@ -1,0 +1,8 @@
+{
+  "name": "physical-ball-race",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check-levels": "node tools/check-levels.mjs"
+  }
+}

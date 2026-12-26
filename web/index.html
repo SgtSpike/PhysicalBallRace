@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physical Ball Race</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23d92d2f'/%3E%3Cpath d='M3 18c8-7 18 6 26-3' stroke='%23fff' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body class="loading">
+<canvas id="stage"></canvas>
+<canvas id="overlay"></canvas>
+<div id="cover"></div>
+
+<main id="game" hidden>
+  <section class="side left" aria-label="Race">
+    <h1>Physical<br>Ball Race</h1>
+    <div class="now">
+      <p class="round" id="g-round"></p>
+      <h2 id="g-level"></h2>
+      <p id="g-blurb"></p>
+    </div>
+    <div class="cut" id="g-cut">
+      <div class="cut-head"><span>Next elimination</span><b id="g-time"></b></div>
+      <div class="meter" role="progressbar" aria-label="Progress to next elimination"><i id="g-meter"></i></div>
+      <p id="g-fill"></p>
+    </div>
+    <div class="controls">
+      <button id="g-wave" class="primary" title="Space">Drop a wave</button>
+      <div class="speeds" role="group" aria-label="Speed" id="g-speeds"></div>
+      <div class="row">
+        <button id="g-levels">Levels</button>
+        <button id="g-edit">Editor</button>
+      </div>
+      <div class="row small">
+        <button id="g-skip" title="N">Skip level</button>
+        <button id="g-restart" title="R">Restart</button>
+        <button id="g-sound" title="M" aria-pressed="true">Sound</button>
+      </div>
+      <p class="tip">Pick a marble on the right, then click the board to drop one.</p>
+    </div>
+  </section>
+  <section class="side right" aria-label="Standings">
+    <div class="tabs"><h2 id="g-tab-title">Standings</h2><button id="g-wins" title="H">All-time wins</button></div>
+    <ol id="g-board"></ol>
+  </section>
+  <div id="banner" aria-live="polite"></div>
+  <div id="podium" hidden></div>
+</main>
+
+<main id="editor" hidden>
+  <header class="bar">
+    <button id="e-back" title="Back to the race">Race</button>
+    <input id="e-name" aria-label="Level name" maxlength="60" spellcheck="false">
+    <span id="e-status" aria-live="polite"></span>
+    <span class="grow"></span>
+    <button id="e-new">New</button>
+    <button id="e-open" title="Ctrl+O">Open</button>
+    <button id="e-save" class="primary" title="Ctrl+S">Save</button>
+    <details class="menu"><summary>More</summary>
+      <div>
+        <button id="e-saveas">Save a copy</button>
+        <button id="e-image">Trace an image</button>
+        <button id="e-import">Import a file</button>
+        <button id="e-export">Export a file</button>
+        <button id="e-help">Shortcuts</button>
+      </div>
+    </details>
+  </header>
+  <nav class="tools" id="e-tools" aria-label="Tools"></nav>
+  <aside class="inspector" id="e-inspector"></aside>
+  <footer class="dock">
+    <button id="e-undo" title="Ctrl+Z">Undo</button>
+    <button id="e-redo" title="Ctrl+Y">Redo</button>
+    <span class="sep"></span>
+    <label title="M"><input type="checkbox" id="e-mirror"> Mirror</label>
+    <label title="G"><input type="checkbox" id="e-snap"> Snap</label>
+    <select id="e-grid" aria-label="Grid size"><option>5</option><option selected>10</option><option>20</option><option>40</option></select>
+    <span class="sep"></span>
+    <button id="e-fit" title="0">Fit</button>
+    <span class="sep"></span>
+    <button id="e-live" class="go" title="T">Drop marbles</button>
+    <button id="e-stress" title="Y">Stress test</button>
+    <button id="e-play" title="F5">Race it</button>
+  </footer>
+  <p id="e-hint"></p>
+</main>
+
+<dialog id="dialog"></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="file-json" accept=".json,application/json" hidden>
+<input type="file" id="file-image" accept="image/*" hidden>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

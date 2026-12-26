@@ -1,0 +1,41 @@
+{
+  "main": [
+    "01-opening-drop.json",
+    "02-switchback.json",
+    "03-mill-race.json",
+    "04-hourglass.json",
+    "05-bumper-court.json",
+    "06-conveyor-works.json",
+    "07-canyon.json",
+    "08-twin-rivers.json",
+    "09-updraft.json",
+    "10-clockwork.json",
+    "11-ski-jump.json",
+    "12-portal-exchange.json",
+    "13-shuttle-run.json",
+    "14-honeycomb.json",
+    "15-gauntlet.json",
+    "16-grand-final.json"
+  ],
+  "classic": [
+    "classic/01-start-your-engines.json",
+    "classic/02-juniper.json",
+    "classic/03-slow-and-steady.json",
+    "classic/04-tree-of-life.json",
+    "classic/05-goat.json",
+    "classic/06-narrow-paths.json",
+    "classic/07-lucky-day.json",
+    "classic/08-funnel-run.json",
+    "classic/09-scatter-shot.json",
+    "classic/10-dense-forest.json",
+    "classic/11-sparse-plains.json",
+    "classic/12-waterfall.json",
+    "classic/13-new-york.json",
+    "classic/14-split-decision.json",
+    "classic/15-the-finale.json",
+    "classic/04-diamond-maze.json",
+    "classic/05-pinball-paradise.json",
+    "classic/ghost.json"
+  ],
+  "mine": []
+}
