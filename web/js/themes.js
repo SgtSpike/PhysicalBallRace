@@ -53,6 +53,31 @@ export const THEMES = {
     solid: m('#e8e4d8', 0.6), paints: [m('#f08a4b', 0.45, 0, 0.4), m('#93c5b5', 0.45, 0, 0.4)],
     rail: m('#1d2530', 0.5), peg: m('#f3efe4', 0.4, 0, 0.4), rubber: '#f08a4b', motion: m('#93c5b5', 0.4, 0, 0.5), cup: '#1d2530', cupInk: '#f3efe4',
   },
+  forest: {
+    label: 'Forest floor', backdrop: '#24452f', board: '#e3e6c6', grain: 'wood',
+    solid: m('#4b7d3a', 0.6), paints: [m('#8a4f2a', 0.6), m('#d9822b', 0.45, 0, 0.5)],
+    rail: m('#4a2f1c', 0.6), peg: m('#5b3a20', 0.5, 0, 0.4), rubber: '#c93b2b', motion: m('#d9822b', 0.4, 0, 0.6), cup: '#4a2f1c', cupInk: '#f3ecc9',
+  },
+  candy: {
+    label: 'Candy shop', backdrop: '#e79abb', board: '#fff4f2', grain: 'plain',
+    solid: m('#e8437f', 0.25, 0, 1), paints: [m('#3fb8ac', 0.25, 0, 1), m('#8a4fd0', 0.25, 0, 1)],
+    rail: m('#8c2f62', 0.3, 0, 1), peg: m('#8c2f62', 0.25, 0, 1), rubber: '#f0832a', motion: m('#3fb8ac', 0.25, 0, 1), cup: '#8c2f62', cupInk: '#ffe9f1',
+  },
+  sunset: {
+    label: 'Desert sunset', backdrop: '#5a2350', board: '#ffdcae', grain: 'speckle',
+    solid: m('#d9532f', 0.7), paints: [m('#7a2d5c', 0.5, 0, 0.5), m('#f0a02c', 0.45, 0, 0.5)],
+    rail: m('#4a1a42', 0.5, 0, 0.4), peg: m('#5a2350', 0.4, 0, 0.5), rubber: '#c2255c', motion: m('#7a2d5c', 0.35, 0, 0.7), cup: '#4a1a42', cupInk: '#ffd79a',
+  },
+  carbon: {
+    label: 'Carbon', backdrop: '#14171a', board: '#30363c', grain: 'speckle',
+    solid: m('#d8362c', 0.25, 0, 1), paints: [m('#e9ecee', 0.3, 0, 0.9), m('#7d8991', 0.3, 0.7)],
+    rail: m('#0c0e10', 0.35, 0.3, 0.6), peg: m('#b9c3ca', 0.25, 0.8), rubber: '#ffb52e', motion: m('#e9ecee', 0.3, 0, 0.9), cup: '#0c0e10', cupInk: '#ff8d7d',
+  },
+  lagoon: {
+    label: 'Lagoon', backdrop: '#0f5862', board: '#e2f3ea', grain: 'plain',
+    solid: m('#17909a', 0.2, 0, 1), paints: [m('#f07a4a', 0.3, 0, 0.9), m('#f3cf5b', 0.3, 0, 0.9)],
+    rail: m('#0a3f47', 0.3, 0, 0.9), peg: m('#0a3f47', 0.25, 0, 0.9), rubber: '#ec5a4a', motion: m('#f07a4a', 0.3, 0, 0.9), cup: '#0a3f47', cupInk: '#dff7ee',
+  },
 };
 
 export const themeOf = (level) => THEMES[level.theme] || THEMES.birch;

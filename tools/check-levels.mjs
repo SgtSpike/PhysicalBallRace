@@ -26,9 +26,9 @@ function checkLevel(file) {
   return { text, failed: bad.length > 0 && !classic };
 }
 
-function playTournament(files, seed) {
+function playTournament(files, seed, start) {
   const levels = files.map(read);
-  const race = new Race((i) => levels[i], levels.length, { seed });
+  const race = new Race((i) => levels[i], levels.length, { seed, start });
   let t = 0;
   while (race.winner === null && t < 6000) { race.step(1 / 60); t += 1 / 60; race.drainEvents(); }
   return { winner: race.winner, t, rounds: race.outOrder.length };
@@ -36,15 +36,18 @@ function playTournament(files, seed) {
 
 if (!isMainThread) {
   parentPort.on('message', (job) => {
-    parentPort.postMessage({ id: job.id, out: job.file ? checkLevel(job.file) : playTournament(job.files, job.seed) });
+    parentPort.postMessage({ id: job.id, out: job.file ? checkLevel(job.file) : playTournament(job.files, job.seed, job.start) });
   });
 } else {
   const filter = process.argv[2];
   const json = (dir) => readdirSync(new URL(dir || '.', root)).filter((f) => f.endsWith('.json') && f !== 'playlists.json').map((f) => dir + f);
-  const files = [...json(''), ...json('classic/')].filter((f) => !filter || f.includes(filter));
+  const byNumber = (a, b) => parseInt(a, 10) - parseInt(b, 10) || (a < b ? -1 : 1);
+  const files = [...json('').sort(byNumber), ...json('classic/')].filter((f) => !filter || f.includes(filter));
   const jobs = files.map((file) => ({ file }));
   const main = JSON.parse(readFileSync(new URL('playlists.json', root), 'utf8')).main;
-  if (!filter) for (let g = 0; g < 5; g++) jobs.push({ files: main, seed: 100 + g });
+  // Enough races, spread along the list, to cover every level at least once.
+  const races = Math.ceil(main.length / 15);
+  if (!filter) for (let g = 0; g < races; g++) jobs.push({ files: main, seed: 100 + g, start: g * 15 });
   jobs.forEach((j, id) => (j.id = id));
 
   // Longest jobs first, and leave a couple of cores free for everything else.

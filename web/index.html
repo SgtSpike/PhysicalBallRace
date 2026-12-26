@@ -35,14 +35,18 @@
       </div>
       <div class="row small">
         <button id="g-skip" title="N">Skip level</button>
-        <button id="g-restart" title="R">Restart</button>
-        <button id="g-sound" title="M" aria-pressed="true">Sound</button>
+        <button id="g-restart" title="R">Restart race</button>
       </div>
-      <p class="tip">Pick a marble on the right, then click the board to drop one.</p>
+      <div class="row small audio">
+        <button id="g-sound" title="M" aria-pressed="true">Sounds</button>
+        <button id="g-music" title="B" aria-pressed="true">Music</button>
+        <input id="g-volume" type="range" min="0" max="1" step="0.05" aria-label="Music volume">
+      </div>
+      <p class="tip" id="g-tip">Pick a marble on the right, then click the board to drop one.</p>
     </div>
   </section>
   <section class="side right" aria-label="Standings">
-    <div class="tabs"><h2 id="g-tab-title">Standings</h2><button id="g-wins" title="H">All-time wins</button></div>
+    <div class="tabs"><h2 id="g-tab-title">Standings</h2><button id="g-wins" title="H">Grand wins</button></div>
     <ol id="g-board"></ol>
   </section>
   <div id="banner" aria-live="polite"></div>

@@ -21,22 +21,30 @@ export class Race {
   /**
    * @param getLevel (index) => level
    * @param count how many levels the playlist holds
+   * @param start the level the first race begins on
    */
-  constructor(getLevel, count, { seed } = {}) {
+  constructor(getLevel, count, { seed, start = 0 } = {}) {
     this.getLevel = getLevel;
     this.count = count;
     this.seed = seed;
     this.events = [];
-    this.restart();
+    this.#newRace(start);
   }
 
-  restart() {
+  /** Everyone back in, scores at zero, from the level given. */
+  #newRace(index) {
+    this.start = index;
     this.scores = MARBLES.map(() => 0);
     this.outOrder = [];
     this.round = 0;
     this.winner = null;
-    this.#begin(0);
+    this.#begin(index);
   }
+
+  /** Run this race again from the level it began on. */
+  restart() { this.#newRace(this.start); }
+  /** After a win: the list carries on where it was, with every marble back in. */
+  next() { this.#newRace(this.levelIndex + 1); }
 
   isOut(t) { return this.outOrder.includes(t); }
   get active() { return MARBLES.map((_, i) => i).filter((i) => !this.isOut(i)); }
@@ -82,14 +90,20 @@ export class Race {
   drop(type, x) {
     if (this.phase === 'run' && !this.isOut(type) && this.onBoard < this.level.ballLimit) this.world.addBall(type, x);
   }
-  skip() { if (this.phase === 'run' || this.phase === 'intro') { this.round++; this.#begin(this.levelIndex + 1); } }
-  goTo(index) { this.round++; this.#begin(index); }
+  skip() {
+    if (this.phase === 'over') this.next();
+    else if (this.phase !== 'out') this.goTo(this.levelIndex + 1);
+  }
+  goTo(index) {
+    if (this.winner !== null) this.#newRace(index);
+    else { this.round++; this.#begin(index); }
+  }
 
   step(dt) {
     this.clock += dt;
     if (this.phase === 'intro' && this.clock > INTRO) { this.phase = 'run'; this.clock = 0; }
     if (this.phase === 'out' && this.clock > OUT) { this.round++; this.#begin(this.levelIndex + 1); return; }
-    if (this.phase === 'over' && this.clock > PODIUM) { this.restart(); return; }
+    if (this.phase === 'over' && this.clock > PODIUM) { this.next(); return; }
     if (this.phase === 'intro') return;
 
     if (this.phase === 'run') {

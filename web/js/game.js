@@ -3,7 +3,7 @@ import { Race, MARBLES } from './race.js';
 import { store, LIST_LABELS } from './storage.js';
 import { themeOf } from './themes.js';
 import { $, h, chip, levelPicker, toast } from './ui.js';
-import { sound, tickAudio, playHit, playKick, playWarp, playCup, playOut, playWin } from './audio.js';
+import { sound, music, waiting, tickAudio, playHit, playKick, playWarp, playCup, playOut, playWin } from './audio.js';
 
 const ordinal = (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3) ^ 1 && n % 10] || 'th');
 
@@ -24,10 +24,10 @@ export class Game {
     this.showWins = false;
 
     this.rows = MARBLES.map((m, i) => {
-      const pos = h('span', { class: 'pos' }), c = h('span', { class: 'c' }), s = h('span', { class: 's' });
-      const li = h('li', {}, h('button', { onclick: () => this.pick(i) }, pos, chip(i), h('span', { class: 'n' }, m.name), c, s));
+      const pos = h('span', { class: 'pos' }), w = h('small', { class: 'w' }), c = h('span', { class: 'c' }), s = h('span', { class: 's' });
+      const li = h('li', {}, h('button', { onclick: () => this.pick(i) }, pos, chip(i), h('span', { class: 'n' }, h('span', {}, m.name), w), c, s));
       $('g-board').append(li);
-      return { li, pos, c, s };
+      return { li, pos, w, c, s };
     });
     for (let i = 1; i <= 5; i++) $('g-speeds').append(h('button', { onclick: () => this.setSpeed(i) }, `${i}×`));
     this.setSpeed(1);
@@ -38,6 +38,10 @@ export class Game {
     $('g-restart').onclick = () => this.race.restart();
     $('g-edit').onclick = () => this.app.show('editor', this.single ? undefined : this.files[this.race.levelIndex]);
     $('g-sound').onclick = () => this.setSound(sound.toggle());
+    $('g-music').onclick = () => this.setMusic(music.toggle());
+    $('g-volume').value = music.level;
+    $('g-volume').oninput = (e) => { music.setLevel(+e.target.value); if (!music.on) this.setMusic(music.toggle(true)); };
+    $('g-volume').onchange = (e) => e.target.blur();
     $('g-wins').onclick = () => this.toggleWins();
     $('g-levels').onclick = () => levelPicker({
       title: 'Levels', list: this.list, current: this.files?.[this.race.levelIndex],
@@ -46,6 +50,7 @@ export class Game {
       },
     });
     this.setSound(sound.on);
+    this.setMusic(music.on);
   }
 
   region(w, hgt) {
@@ -55,22 +60,24 @@ export class Game {
   }
 
   enter(level) {
+    music.scene(true);
     this.view.tilt = 0.15; this.view.zoom = 1; this.view.pan = { x: 0, y: 0 };
     if (level || (store.opened && !this.race)) this.startSingle(level || store.opened);
     else if (!this.race || this.single) this.startList(this.list);
     else { this.race.goTo(this.race.levelIndex); }
   }
-  leave() { $('podium').hidden = true; $('banner').replaceChildren(); $('cover').style.opacity = 0; }
+  leave() { music.scene(false); $('podium').hidden = true; $('banner').replaceChildren(); $('cover').style.opacity = 0; }
 
-  startList(list, index = 0) {
+  /** Plays a list from the level given, or from where it was left last time. */
+  startList(list, index) {
     if (!store.playlists[list]?.length) list = 'main';
+    index ??= +localStorage.getItem(`ballrace.at.${list}`) || 0;
     this.list = list;
     localStorage.setItem('ballrace.list', list);
     this.single = null;
     this.files = [...store.playlists[list]];
     if (!this.files.length) { toast('There are no levels to play. Make one in the editor.', true); return; }
-    this.race = new Race((i) => store.levels[this.files[i]], this.files.length);
-    if (index) this.race.goTo(index);
+    this.race = new Race((i) => store.levels[this.files[i]], this.files.length, { start: index });
   }
   startSingle(level) {
     this.single = level;
@@ -83,14 +90,15 @@ export class Game {
     [...$('g-speeds').children].forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === this.speed)));
   }
   setSound(on) { $('g-sound').setAttribute('aria-pressed', String(on)); }
+  setMusic(on) { $('g-music').setAttribute('aria-pressed', String(on)); }
   pick(i) {
     this.selected = i;
     this.rows.forEach((r, k) => r.li.classList.toggle('picked', k === i));
   }
   toggleWins(on = !this.showWins) {
     this.showWins = on;
-    $('g-tab-title').textContent = on ? 'All-time wins' : 'Standings';
-    $('g-wins').textContent = on ? 'Standings' : 'All-time wins';
+    $('g-tab-title').textContent = on ? 'Grand wins' : 'Standings';
+    $('g-wins').textContent = on ? 'Standings' : 'Grand wins';
   }
 
   key(e) {
@@ -100,6 +108,7 @@ export class Game {
     else if (k === 'r') this.race.restart();
     else if (k === 'n') this.race.skip();
     else if (k === 'm') this.setSound(sound.toggle());
+    else if (k === 'b') this.setMusic(music.toggle());
     else if (k === 'h') this.toggleWins();
     else if (k === '+' || k === '=') this.setSpeed(this.speed + 1);
     else if (k === '-') this.setSpeed(this.speed - 1);
@@ -125,6 +134,7 @@ export class Game {
     const { level, levelIndex } = this.race, t = themeOf(level);
     this.view.setLevel(level);
     this.popups = [];
+    if (!this.single) localStorage.setItem(`ballrace.at.${this.list}`, levelIndex);
     const style = document.documentElement.style, bg = luminance(t.backdrop);
     const ink = contrast(bg, luminance('#14201d')) > contrast(bg, 1) ? '#14201d' : '#fbfaf4';
     // The accent has to read against both the backdrop and the text, so take
@@ -174,11 +184,13 @@ export class Game {
     const m = MARBLES[type];
     $('banner').replaceChildren();
     if (!this.single) store.addWin(m.key);
-    const wins = store.wins[m.key] || 0;
+    const wins = store.wins[m.key] || 0, total = Object.values(store.wins).reduce((a, n) => a + n, 0);
+    const upNext = this.single ? null : store.levels[this.files[(this.race.levelIndex + 1) % this.files.length]];
     $('podium').replaceChildren(h('div', {}, chip(type), h('b', {}, `${m.name} wins!`),
-      h('p', {}, this.single ? `${this.race.scores[type]} points` : `${this.race.scores[type]} points, ${wins} all-time ${wins === 1 ? 'win' : 'wins'}`),
+      h('p', {}, this.single ? `${this.race.scores[type]} points` : `Grand win number ${wins}, with ${this.race.scores[type]} points. ${total} ${total === 1 ? 'race' : 'races'} run so far.`),
       h('ol', {}, this.race.standings.slice(1, 4).map((t, i) => h('li', {}, `${ordinal(i + 2)}`, chip(t), MARBLES[t].name, ` ${this.race.scores[t]}`))),
-      h('button', { class: 'primary', onclick: () => this.race.restart() }, 'Race again')));
+      upNext && h('p', { class: 'next' }, `Everyone is back in for ${upNext.name}.`),
+      h('button', { class: 'primary', onclick: () => this.race.next() }, this.single ? 'Race again' : 'Next race')));
     $('podium').hidden = false;
     playWin();
   }
@@ -235,6 +247,12 @@ export class Game {
     $('g-meter').style.transform = `scaleX(${race.progress.toFixed(3)})`;
     $('g-fill').textContent = `${race.onBoard} of ${l.ballLimit} marbles on the board. A full board ends the round early.`;
 
+    const quiet = waiting();
+    if (quiet !== this.quiet) {
+      this.quiet = quiet;
+      $('g-tip').textContent = quiet ? 'Click anywhere to turn on the sound.' : 'Pick a marble on the right, then click the board to drop one.';
+    }
+
     const counts = MARBLES.map(() => 0);
     for (const b of race.world.balls) counts[b.type]++;
     const wins = (i) => store.wins[MARBLES[i].key] || 0;
@@ -246,6 +264,7 @@ export class Game {
       r.li.style.order = i;
       r.pos.textContent = i + 1;
       r.s.textContent = this.showWins ? wins(t) : race.scores[t];
+      r.w.textContent = !this.showWins && wins(t) ? `★${wins(t)}` : '';
       r.c.textContent = this.showWins || race.isOut(t) ? '' : `×${counts[t]}`;
       r.li.classList.toggle('out', !this.showWins && race.isOut(t));
       r.li.classList.toggle('danger', !this.showWins && t === last && race.phase === 'run' && race.progress > 0.5);

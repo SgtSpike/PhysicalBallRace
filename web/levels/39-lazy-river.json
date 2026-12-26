@@ -1,0 +1,55 @@
+{
+  "format": 2,
+  "name": "Lazy River",
+  "theme": "lagoon",
+  "board": {
+    "w": 800,
+    "h": 1000
+  },
+  "gravity": 900,
+  "ballRadius": 10,
+  "ballLimit": 90,
+  "roundTime": 75,
+  "spawn": {
+    "x": 400,
+    "spread": 240
+  },
+  "cupHeight": 70,
+  "blurb": "Drift down the banks from wheel to wheel.",
+  "cups": [
+    {"kind":"score","score":20,"w":1},
+    {"kind":"extra","score":0,"w":1},
+    {"kind":"score","score":3,"w":1},
+    {"kind":"score","score":1,"w":1},
+    {"kind":"score","score":1,"w":1},
+    {"kind":"score","score":3,"w":1},
+    {"kind":"extra","score":0,"w":1},
+    {"kind":"score","score":8,"w":1},
+    {"kind":"score","score":20,"w":1}
+  ],
+  "pieces": [
+    {"type":"block","pts":[[-6,96],[319,230],[-6,325.7]]},
+    {"type":"block","pts":[[806,498.2],[461.6,396.7],[806,254.5]],"paint":1},
+    {"type":"block","pts":[[-6,425.5],[328.2,563.3],[-6,661.8]]},
+    {"type":"block","pts":[[806,828.1],[473,730],[806,592.7]],"paint":1},
+    {"type":"spinner","x":568.6,"y":235,"arms":5,"len":62,"r":6,"speed":0,"angle":0.01,"free":true},
+    {"type":"spinner","x":249.8,"y":400,"arms":5,"len":62,"r":6,"speed":0,"angle":0.521,"free":true},
+    {"type":"spinner","x":555.6,"y":565,"arms":5,"len":62,"r":6,"speed":0,"angle":0.126,"free":true},
+    {"type":"spinner","x":245.8,"y":735,"arms":5,"len":62,"r":6,"speed":0,"angle":0.877,"free":true},
+    {"type":"peg","x":58,"y":820,"r":7},
+    {"type":"peg","x":134,"y":820,"r":7},
+    {"type":"peg","x":362,"y":820,"r":7},
+    {"type":"peg","x":438,"y":820,"r":7},
+    {"type":"peg","x":514,"y":820,"r":7},
+    {"type":"peg","x":590,"y":820,"r":7},
+    {"type":"peg","x":96,"y":870,"r":7},
+    {"type":"peg","x":172,"y":870,"r":7},
+    {"type":"peg","x":248,"y":870,"r":7},
+    {"type":"peg","x":324,"y":870,"r":7},
+    {"type":"peg","x":400,"y":870,"r":7},
+    {"type":"peg","x":476,"y":870,"r":7},
+    {"type":"peg","x":552,"y":870,"r":7},
+    {"type":"peg","x":628,"y":870,"r":7},
+    {"type":"peg","x":704,"y":870,"r":7}
+  ]
+}

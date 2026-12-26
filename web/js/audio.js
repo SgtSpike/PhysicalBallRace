@@ -1,6 +1,8 @@
 // Small synthesised sounds: glass on wood, cup chimes, elimination, fanfare.
+// Also starts, stops and sets the volume of the background music.
+import { Music } from './music.js';
 
-let ctx = null, out = null, noise = null, budget = 0;
+let ctx = null, out = null, noise = null, budget = 0, band = null, playing = false, inRace = false;
 export const sound = {
   on: localStorage.getItem('ballrace.sound') !== 'off',
   toggle() {
@@ -11,8 +13,42 @@ export const sound = {
   },
 };
 
+const saved = parseFloat(localStorage.getItem('ballrace.musicLevel'));
+export const music = {
+  on: localStorage.getItem('ballrace.music') !== 'off',
+  level: saved >= 0 && saved <= 1 ? saved : 0.6,
+  toggle(on = !this.on) {
+    this.on = on;
+    localStorage.setItem('ballrace.music', on ? 'on' : 'off');
+    if (on) unlock();
+    follow();
+    return on;
+  },
+  setLevel(v) {
+    this.level = v;
+    localStorage.setItem('ballrace.musicLevel', v);
+    if (playing) band.volume(loudness(), 0.2);
+  },
+  /** Music plays on the race screen and rests in the editor. */
+  scene(race) { inRace = race; follow(); },
+};
+const loudness = () => music.level ** 1.6;
+
+/** Bring the music in line with the switches, the screen and the tab. */
+function follow() {
+  const want = !!ctx && music.on && inRace && !document.hidden;
+  if (want === playing) return;
+  playing = want;
+  if (want) { band ||= new Music(ctx, ctx.destination); band.volume(loudness(), 1.5); } else band.volume(0, 0.6);
+}
+document.addEventListener('visibilitychange', follow);
+setInterval(() => { if (playing && ctx.state === 'running') band.schedule(ctx.currentTime + 0.6); }, 120);
+
+/** Browsers stay silent until the first click or key press. */
+export const waiting = () => (sound.on || music.on) && ctx?.state !== 'running';
+
 export function unlock() {
-  if (!sound.on) return;
+  if (!sound.on && !music.on) return;
   if (!ctx) {
     ctx = new AudioContext();
     const comp = ctx.createDynamicsCompressor();
@@ -24,6 +60,7 @@ export function unlock() {
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 4;
   }
   if (ctx.state === 'suspended') ctx.resume();
+  follow();
 }
 
 const ready = () => sound.on && ctx && ctx.state === 'running';
@@ -61,7 +98,9 @@ export const playWarp = (pan) => { if (ready()) tone(300, 0.08, 0.3, { to: 1100,
 export function playCup(score, extra, pan) {
   if (!ready()) return;
   if (extra) { tone(660, 0.1, 0.25, { pan }); tone(990, 0.1, 0.3, { at: 0.07, pan }); return; }
-  const f = 330 * 2 ** (Math.min(4, Math.log2(1 + score)) / 3);
+  // With music on, cups chime in its scale: the more points, the higher.
+  const high = Math.min(4, Math.log2(1 + score));
+  const f = playing ? band.scale(3 + Math.round(high * 1.6)) : 330 * 2 ** (high / 3);
   tone(f, 0.05 + Math.min(0.1, score / 200), 0.22, { type: 'triangle', pan });
   if (score >= 20) tone(f * 1.5, 0.09, 0.45, { at: 0.06, type: 'triangle', pan });
 }
