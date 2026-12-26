@@ -8,6 +8,8 @@ Eighteen marbles race down a board of solid blocks, spinning wheels, conveyor be
 
 You need Python 3.8 or newer and a current browser. There is nothing to install.
 
+On Windows, double-click `Play.bat`. Or from a terminal:
+
 ```bash
 python main.py                  # play
 python main.py --editor         # open the level editor

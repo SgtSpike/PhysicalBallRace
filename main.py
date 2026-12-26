@@ -141,6 +141,12 @@ class Handler(SimpleHTTPRequestHandler):
         self.write_request(action)
 
 
+class Server(ThreadingHTTPServer):
+    # On Windows, address reuse lets two servers share one port, so a second
+    # copy of the game would never move on to the next free port.
+    allow_reuse_address = sys.platform != "win32"
+
+
 def main():
     ap = argparse.ArgumentParser(description="Physical Ball Race")
     ap.add_argument("level", nargs="?", help="play a single level file")
@@ -157,7 +163,7 @@ def main():
     server = None
     for port in range(args.port, args.port + 10):
         try:
-            server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+            server = Server(("127.0.0.1", port), Handler)
             break
         except OSError:
             continue
