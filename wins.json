@@ -1,6 +1,6 @@
 {
   "Cyan": 4,
-  "Green": 3,
+  "Green": 4,
   "S.Red": 2,
   "Purple": 1,
   "Yellow": 2,
@@ -9,5 +9,6 @@
   "Pink": 1,
   "S.Purple": 2,
   "S.Yellow": 1,
-  "S.Pink": 1
+  "S.Pink": 1,
+  "S.Orange": 1
 }

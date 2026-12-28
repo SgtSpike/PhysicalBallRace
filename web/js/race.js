@@ -19,8 +19,8 @@ const INTRO = 1.6, OUT = 3.4, PODIUM = 14;
 
 export class Race {
   /**
-   * @param getLevel (index) => level
-   * @param count how many levels the playlist holds
+   * @param getLevel (index) => level, or null if it is not ready yet
+   * @param count how many levels the playlist holds, Infinity for no end
    * @param start the level the first race begins on
    */
   constructor(getLevel, count, { seed, start = 0 } = {}) {
@@ -55,8 +55,15 @@ export class Race {
   }
 
   #begin(index) {
-    this.levelIndex = ((index % this.count) + this.count) % this.count;
-    this.level = this.getLevel(this.levelIndex);
+    this.levelIndex = this.count === Infinity ? Math.max(0, index) : ((index % this.count) + this.count) % this.count;
+    const level = this.getLevel(this.levelIndex);
+    if (!level) {
+      // Still being built: step() tries again until it turns up.
+      if (this.phase !== 'wait') this.events.push({ kind: 'wait' });
+      this.phase = 'wait';
+      return;
+    }
+    this.level = level;
     this.world = new World(this.level, this.seed === undefined ? undefined : this.seed + this.round);
     this.cupHits = this.level.cups.map(() => 0);
     this.queue = [];
@@ -92,7 +99,7 @@ export class Race {
   }
   skip() {
     if (this.phase === 'over') this.next();
-    else if (this.phase !== 'out') this.goTo(this.levelIndex + 1);
+    else if (this.phase !== 'out' && this.phase !== 'wait') this.goTo(this.levelIndex + 1);
   }
   goTo(index) {
     if (this.winner !== null) this.#newRace(index);
@@ -100,6 +107,7 @@ export class Race {
   }
 
   step(dt) {
+    if (this.phase === 'wait') { this.#begin(this.levelIndex); return; }
     this.clock += dt;
     if (this.phase === 'intro' && this.clock > INTRO) { this.phase = 'run'; this.clock = 0; }
     if (this.phase === 'out' && this.clock > OUT) { this.round++; this.#begin(this.levelIndex + 1); return; }

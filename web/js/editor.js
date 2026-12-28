@@ -115,10 +115,12 @@ export class Editor {
 
   region(w, hgt) { return { x: 176, y: 56, w: Math.max(200, w - 476), h: Math.max(200, hgt - 110) }; }
 
+  /** Opens a level file by name, or a level object as a new unsaved level. */
   enter(file) {
     this.view.tilt = 0; this.view.sway = { x: 0, y: 0 };
     this.fit();
-    if (file && file !== this.file && !this.dirty) this.load(store.levels[file], file);
+    if (file?.pieces && !this.dirty) { this.load(file); this.#markDirty(); }
+    else if (file && file !== this.file && !this.dirty) this.load(store.levels[file], file);
     else if (!this.level) {
       let draft = null;
       try { draft = JSON.parse(localStorage.getItem(DRAFT)); if (draft) draft.level = normalizeLevel(draft.level); } catch { draft = null; }

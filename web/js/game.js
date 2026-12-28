@@ -2,7 +2,9 @@
 import { Race, MARBLES } from './race.js';
 import { store, LIST_LABELS } from './storage.js';
 import { themeOf } from './themes.js';
-import { $, h, chip, levelPicker, toast } from './ui.js';
+import { $, h, chip, levelPicker, closeDialog, toast } from './ui.js';
+import { drawThumb } from './thumb.js';
+import { endless } from './endless.js';
 import { sound, music, waiting, tickAudio, playHit, playKick, playWarp, playCup, playOut, playWin } from './audio.js';
 
 const ordinal = (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3) ^ 1 && n % 10] || 'th');
@@ -22,6 +24,7 @@ export class Game {
     this.popups = [];
     this.list = localStorage.getItem('ballrace.list') || 'main';
     this.showWins = false;
+    this.kept = new WeakSet();
 
     this.rows = MARBLES.map((m, i) => {
       const pos = h('span', { class: 'pos' }), w = h('small', { class: 'w' }), c = h('span', { class: 'c' }), s = h('span', { class: 's' });
@@ -36,7 +39,8 @@ export class Game {
     $('g-wave').onclick = () => this.race.addWave();
     $('g-skip').onclick = () => this.race.skip();
     $('g-restart').onclick = () => this.race.restart();
-    $('g-edit').onclick = () => this.app.show('editor', this.single ? undefined : this.files[this.race.levelIndex]);
+    $('g-edit').onclick = () => this.app.show('editor', this.single ? undefined : this.files ? this.files[this.race.levelIndex] : this.race.level);
+    $('g-save').onclick = () => this.keep(this.race.level);
     $('g-sound').onclick = () => this.setSound(sound.toggle());
     $('g-music').onclick = () => this.setMusic(music.toggle());
     $('g-volume').value = music.level;
@@ -45,12 +49,15 @@ export class Game {
     $('g-wins').onclick = () => this.toggleWins();
     $('g-levels').onclick = () => levelPicker({
       title: 'Levels', list: this.list, current: this.files?.[this.race.levelIndex],
+      extra: { endless: { label: 'Endless', draw: () => this.endlessTab() } },
       onPick: (f, i, list) => {
         if (list !== this.list || this.single) this.startList(list, i); else this.race.goTo(i);
       },
     });
     this.setSound(sound.on);
     this.setMusic(music.on);
+    // Have the first Endless levels ready before anyone asks for them.
+    if (this.list !== 'endless') setTimeout(() => { if (this.list !== 'endless') endless.get(this.lastAt('endless') + 1); }, 6000);
   }
 
   region(w, hgt) {
@@ -70,8 +77,9 @@ export class Game {
 
   /** Plays a list from the level given, or from where it was left last time. */
   startList(list, index) {
+    if (list === 'endless') { this.startEndless(index); return; }
     if (!store.playlists[list]?.length) list = 'main';
-    index ??= +localStorage.getItem(`ballrace.at.${list}`) || 0;
+    index ??= this.lastAt(list);
     this.list = list;
     localStorage.setItem('ballrace.list', list);
     this.single = null;
@@ -79,6 +87,55 @@ export class Game {
     if (!this.files.length) { toast('There are no levels to play. Make one in the editor.', true); return; }
     this.race = new Race((i) => store.levels[this.files[i]], this.files.length, { start: index });
   }
+  lastAt(list) { return +localStorage.getItem(`ballrace.at.${list}`) || 0; }
+
+  /** New levels for as long as anyone watches. Level numbers start at 1. */
+  startEndless(index = this.lastAt('endless')) {
+    this.list = 'endless';
+    localStorage.setItem('ballrace.list', 'endless');
+    this.single = this.files = null;
+    this.race = new Race((i) => endless.get(i + 1), Infinity, { start: index });
+  }
+
+  /** Copy a generated level into My levels. */
+  async keep(level) {
+    if (!level || this.kept.has(level)) return;
+    this.kept.add(level);
+    try {
+      await store.saveLevel(store.freeName(level.name), level);
+      toast(`${level.name} is now in My levels.`);
+    } catch (e) { this.kept.delete(level); toast(e.message, true); }
+    this.saveButton();
+  }
+  saveButton() {
+    const b = $('g-save'), done = this.kept.has(this.race.level);
+    b.hidden = this.list !== 'endless' || !!this.single;
+    b.disabled = done || !this.race.level;
+    b.textContent = done ? 'Saved' : 'Save';
+  }
+
+  /** The Endless page of the level picker. */
+  endlessTab() {
+    const now = this.list === 'endless' && !this.single ? this.race.levelIndex : this.lastAt('endless');
+    const go = (n) => {
+      closeDialog();
+      if (this.list === 'endless' && !this.single) this.race.goTo(n - 1); else this.startEndless(n - 1);
+    };
+    const number = h('input', { type: 'number', min: 1, max: 999999999, step: 1, value: now + 1, 'aria-label': 'Level number' });
+    const play = (e) => { e.preventDefault(); go(Math.max(1, Math.min(999999999, Math.floor(+number.value) || 1))); };
+    const seen = endless.recent().filter((n) => n <= now + 1);
+    return [
+      h('p', { class: 'about' }, 'A new level every time. Each one is put together from parts of the main levels and tested before you see it. A number always gives the same level, so you can go back to one you liked.'),
+      h('form', { class: 'jump', onsubmit: play }, h('label', {}, 'Level ', number), h('button', { class: 'primary' }, 'Play')),
+      seen.length > 0 && h('div', { class: 'grid' }, seen.map((n) => {
+        const level = endless.levels.get(n), c = h('canvas');
+        drawThumb(c, level);
+        const save = h('button', { disabled: this.kept.has(level), onclick: async () => { await this.keep(level); save.disabled = this.kept.has(level); if (save.disabled) save.textContent = 'Saved'; } }, this.kept.has(level) ? 'Saved' : 'Save to My levels');
+        return h('div', { class: `card${n === now + 1 ? ' current' : ''}` }, h('button', { onclick: () => go(n) }, c, h('span', {}, `${n.toLocaleString()}. ${level.name}`)), h('small', {}, save));
+      })),
+    ].filter(Boolean);
+  }
+
   startSingle(level) {
     this.single = level;
     this.files = null;
@@ -121,6 +178,7 @@ export class Game {
   }
 
   pointerdown(e) {
+    if (!this.race.level) return;
     const [x, y] = this.view.toBoard(e.clientX, e.clientY);
     const { w, h: H } = this.race.level.board;
     if (x > 0 && x < w && y > -40 && y < H) this.race.drop(this.selected, x);
@@ -145,7 +203,8 @@ export class Game {
     style.setProperty('--ink', ink);
     style.setProperty('--accent', accent);
     style.setProperty('--accent-ink', contrast(luminance(accent), luminance('#14201d')) > contrast(luminance(accent), 1) ? '#14201d' : '#ffffff');
-    $('g-round').textContent = this.single ? 'Trying a single level' : `${LIST_LABELS[this.list]}, level ${levelIndex + 1} of ${this.race.count}`;
+    $('g-round').textContent = this.single ? 'Trying a single level' : this.files ? `${LIST_LABELS[this.list]}, level ${levelIndex + 1} of ${this.race.count}` : `Endless, level ${(levelIndex + 1).toLocaleString()}`;
+    this.saveButton();
     $('g-level').textContent = level.name;
     $('g-blurb').textContent = level.blurb || '';
     $('podium').hidden = true;
@@ -155,10 +214,11 @@ export class Game {
   banner(title, sub) { $('banner').replaceChildren(h('div', {}, h('b', {}, title), h('span', {}, sub))); }
 
   handle(e) {
-    const { view, race } = this, W = race.level.board.w;
+    const { view, race } = this, W = race.level?.board.w;
     const pan = () => Math.max(-0.8, Math.min(0.8, (e.x / W) * 1.6 - 0.8));
     switch (e.kind) {
       case 'level': this.onLevel(); break;
+      case 'wait': $('podium').hidden = true; this.banner('Building a level', 'It is tested before you see it, so this can take a few seconds'); break;
       case 'hit': playHit(e.speed, pan(), false); break;
       case 'clack': playHit(e.speed, pan(), true); break;
       case 'kick': view.kick(e.ref); view.burst(e.x, e.y, '#fff3c4', 5, 160); playKick(pan()); break;
@@ -185,7 +245,8 @@ export class Game {
     $('banner').replaceChildren();
     if (!this.single) store.addWin(m.key);
     const wins = store.wins[m.key] || 0, total = Object.values(store.wins).reduce((a, n) => a + n, 0);
-    const upNext = this.single ? null : store.levels[this.files[(this.race.levelIndex + 1) % this.files.length]];
+    const next = this.race.levelIndex + 1;
+    const upNext = this.single ? null : this.files ? store.levels[this.files[next % this.files.length]] : endless.levels.get(next + 1) || { name: 'the next level' };
     $('podium').replaceChildren(h('div', {}, chip(type), h('b', {}, `${m.name} wins!`),
       h('p', {}, this.single ? `${this.race.scores[type]} points` : `Grand win number ${wins}, with ${this.race.scores[type]} points. ${total} ${total === 1 ? 'race' : 'races'} run so far.`),
       h('ol', {}, this.race.standings.slice(1, 4).map((t, i) => h('li', {}, `${ordinal(i + 2)}`, chip(t), MARBLES[t].name, ` ${this.race.scores[t]}`))),
@@ -203,6 +264,10 @@ export class Game {
     tickAudio(dt);
     race.step(dt * (race.phase === 'run' ? this.speed : 1));
     for (const e of race.drainEvents()) this.handle(e);
+    if (!race.level) {
+      if (endless.failed) this.banner('Endless is not available', 'This browser could not build the levels. Pick another list under Levels.');
+      return;
+    }
     if (race.phase === 'run' && $('banner').firstChild) $('banner').replaceChildren();
 
     // The scene leans a few degrees toward the pointer.
@@ -217,7 +282,7 @@ export class Game {
     }
     view.frame(race.world, dt * this.speed);
 
-    const cover = race.phase === 'out' ? (race.clock - 3.05) / 0.35 : race.phase === 'intro' ? 1 - race.clock / 0.4 : 0;
+    const cover = race.phase === 'out' ? (race.clock - 3.05) / 0.35 : race.phase === 'intro' ? 1 - race.clock / 0.4 : race.phase === 'wait' ? 1 : 0;
     $('cover').style.opacity = Math.max(0, Math.min(1, cover));
     this.drawPopups(dt);
     if ((this.hudClock = (this.hudClock || 0) - dt) <= 0) { this.hudClock = 0.1; this.hud(); }

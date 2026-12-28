@@ -31,6 +31,8 @@ A round ends when its time runs out or the board fills up, whichever comes first
 
 **Levels** switches between the 116 main levels, the classics from the original game, and your own. The game remembers where you were in each list.
 
+**Endless**, also under Levels, never runs out. The browser builds each level while you watch the one before, by putting the top of one main level idea on the bottom of another, and tests it with hundreds of marbles before you see it. Levels are numbered, and a number always gives the same level, so you can jump back to one. **Save** keeps a copy in My levels.
+
 The music is chill electronic, played live by the browser with new melodies each time. Browsers only allow sound after the first click or key press.
 
 ## Level editor
@@ -63,18 +65,21 @@ Levels are saved as JSON in `web/levels/`, and `playlists.json` there sets the o
 | `web/js/render.js`, `themes.js` | 3D view (three.js) and materials |
 | `web/js/game.js`, `editor.js` | The two screens |
 | `web/js/music.js` | The background music: chords, grooves and instruments |
-| `tools/make-levels.mjs`, `recipes.mjs`, `builder.mjs` | Builds the 100 generated levels |
+| `web/js/gen/` | Level recipes, the code that builds and grades them, and Endless mode |
+| `tools/make-levels.mjs` | Builds the 100 generated levels |
+| `tools/check-endless.mjs` | Builds a batch of Endless levels and tests them again with different marbles |
 | `tools/check-levels.mjs` | Tests every level for traps, unreachable cups and pace, and plays full races covering the whole list |
 | `legacy/` | The original pygame version and its level files |
 
 ```bash
 node tools/check-levels.mjs            # everything, about 10 seconds
 node tools/check-levels.mjs canyon     # levels matching a name
+node tools/check-endless.mjs 200       # the first 200 Endless levels, under a minute
 node tools/make-levels.mjs             # rebuild levels 16 to 115, about 2 minutes
 node tools/make-levels.mjs igloo       # rebuild one of them
 ```
 
-Each generated level has a recipe in `tools/recipes.mjs`. The tool builds 28 versions of it, races hundreds of marbles through each, and keeps the best one that passes every check. Rebuilding overwrites those level files, so save your own edits of them under a new name.
+Each generated level has a recipe in `web/js/gen/recipes.js`. The tool builds 28 versions of it, races hundreds of marbles through each, and keeps the best one that passes every check. Rebuilding overwrites those level files, so save your own edits of them under a new name.
 
 `web/` also works on any static host, such as GitHub Pages. Levels and wins are then kept in the visitor's browser.
 

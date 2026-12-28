@@ -1,5 +1,5 @@
 // Building blocks for the level recipes. Coordinates are board units, y down.
-import { PIECES, mirrorPiece, round1, sliderPhase, curvePoints } from '../web/js/level.js';
+import { PIECES, mirrorPiece, round1, sliderPhase } from '../level.js';
 
 const TAU = Math.PI * 2;
 
@@ -220,4 +220,3 @@ export class Builder {
 
   finish() { this.later.forEach((f) => f()); return this.P; }
 }
-export { curvePoints };

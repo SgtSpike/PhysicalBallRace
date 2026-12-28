@@ -53,11 +53,14 @@ export function ask(title, text, yes) {
   });
 }
 
-/** Level browser. manage=true adds reorder, move and delete (editor). */
-export function levelPicker({ title, list, current, manage, onPick }) {
+/**
+ * Level browser. manage=true adds reorder, move and delete (editor).
+ * extra adds tabs of its own: { key: { label, draw: () => nodes } }
+ */
+export function levelPicker({ title, list, current, manage, extra = {}, onPick }) {
   let shown = null;
   const draw = () => {
-    const files = store.playlists[list], scroll = $('dialog').open ? $('dialog').scrollTop : 0;
+    const files = store.playlists[list] || [], scroll = $('dialog').open ? $('dialog').scrollTop : 0;
     const change = async (fn) => {
       try { await fn(); } catch (e) { toast(e.message, true); }
       draw();
@@ -79,9 +82,9 @@ export function levelPicker({ title, list, current, manage, onPick }) {
           } }, 'Delete')));
     };
     const d = openDialog(
-      dialogTop(title, h('div', { class: 'seg' }, Object.entries(LIST_LABELS).map(([k, label]) =>
+      dialogTop(title, h('div', { class: 'seg' }, [...Object.entries(LIST_LABELS), ...Object.entries(extra).map(([k, x]) => [k, x.label])].map(([k, label]) =>
         h('button', { 'aria-pressed': String(k === list), onclick: () => { list = k; draw(); } }, label)))),
-      files.length ? h('div', { class: 'grid' }, files.map(card)) : h('p', { class: 'empty' }, 'No levels here yet. Save one from the editor and it will show up.'));
+      ...extra[list] ? extra[list].draw() : [files.length ? h('div', { class: 'grid' }, files.map(card)) : h('p', { class: 'empty' }, 'No levels here yet. Save one from the editor and it will show up.')]);
     // Open at the current level; after a change, stay where the user was.
     if (shown === list) d.scrollTop = scroll;
     else { d.scrollTop = 0; d.querySelector('.card.current')?.scrollIntoView({ block: 'center' }); }

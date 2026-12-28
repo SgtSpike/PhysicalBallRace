@@ -285,6 +285,7 @@ export class View {
   }
 
   #clear() {
+    this.pieceNodes?.forEach((_, i) => this.removeNode(i));
     for (const c of [...this.root.children]) this.root.remove(c);
     for (const o of this.owned || []) o.dispose();
     this.mats?.forEach((m) => m.dispose());
