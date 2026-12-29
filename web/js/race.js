@@ -71,10 +71,7 @@ export class Race {
     this.phase = 'intro';
     this.clock = 0;
     this.roundClock = 0;
-    // Keep the board busy as the field shrinks: late rounds start with
-    // several marbles per colour instead of one.
-    const per = Math.max(1, Math.round(26 / this.active.length));
-    for (let i = 0; i < per; i++) this.#wave();
+    this.#wave(); // one marble per colour, however few are left
     this.events.push({ kind: 'level', index: this.levelIndex });
   }
 
